@@ -129,7 +129,7 @@ export function InsightsTab() {
  <div className="relative flex-1 overflow-y-auto">
  {/* Header */}
  <motion.div
- className="mx-auto max-w-5xl px-8 pt-10"
+ className="mx-auto max-w-5xl px-4 pt-10 sm:px-8"
  initial={{ opacity: 0, y: 8 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, ease: "easeOut" }}
@@ -176,7 +176,7 @@ export function InsightsTab() {
 
  {/* Insights list */}
  <motion.div
- className="mx-auto max-w-5xl px-8 py-6"
+ className="mx-auto max-w-5xl px-4 py-6 sm:px-8"
  initial={{ opacity: 0, y: 8 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, ease: "easeOut", delay: 0.1 }}

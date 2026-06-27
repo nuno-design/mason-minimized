@@ -3,6 +3,11 @@
 import { MobileGate } from "@/components/mobile-gate"
 import { SandboxNavbar } from "@/components/sandbox-navbar"
 import { SidebarNav, type SidebarNavItem } from "@/components/sidebar-nav"
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet"
 import { getAppById } from "@/lib/data/apps"
 import type { Deployment } from "@/lib/data/mock-deployments"
 import { motion } from "framer-motion"
@@ -48,6 +53,7 @@ const ACCOUNT_APP_ID = "main-api"
 function AccountContent() {
   const [awsAccount, setAwsAccount] = useState<string | undefined>(undefined)
   const [activeTab, setActiveTab] = useState<TabKey>("overview")
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEffect(() => {
     try {
@@ -67,8 +73,6 @@ function AccountContent() {
 
   const app = useMemo(() => getAppById(ACCOUNT_APP_ID), [])
 
-  // Staged config edits lifted from ResourcesTab so the navbar's pending-
-  // changes indicator and review panel stay reachable from any tab.
   const [stagedChanges, setStagedChanges] = useState<Record<string, Record<string, string | boolean>>>({})
   const [stagedAt, setStagedAt] = useState<Record<string, Record<string, number>>>({})
   const [stagedAdditions, setStagedAdditions] = useState<string[]>([])
@@ -84,6 +88,11 @@ function AccountContent() {
     [stagedChanges, stagedAdditions],
   )
 
+  function selectTab(key: TabKey) {
+    setActiveTab(key)
+    setSidebarOpen(false)
+  }
+
   return (
     <MobileGate>
       <main className="flex h-svh flex-col overflow-hidden">
@@ -94,7 +103,28 @@ function AccountContent() {
             if (activeTab !== "resources") setActiveTab("resources")
             setReviewOpen(true)
           }}
+          onMenuOpen={() => setSidebarOpen(true)}
         />
+
+        {/* Mobile sidebar drawer */}
+        <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+          <SheetContent side="left" className="w-60 p-0">
+            <SheetTitle className="sr-only">Navigation</SheetTitle>
+            {awsAccount && (
+              <div className="border-b border-separator px-3 py-3">
+                <p className="text-xs text-muted-foreground">{awsAccount}</p>
+              </div>
+            )}
+            <SidebarNav
+              className="w-full border-r-0 pt-2"
+              items={tabs}
+              activeKey={activeTab}
+              onSelect={selectTab}
+              layoutId="account-sidebar-active-indicator-mobile"
+            />
+          </SheetContent>
+        </Sheet>
+
         <div className="flex min-h-0 flex-1">
           <motion.div
             data-slot="dashboard"
@@ -103,12 +133,16 @@ function AccountContent() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
           >
-            <SidebarNav
-              items={tabs}
-              activeKey={activeTab}
-              onSelect={setActiveTab}
-              layoutId="account-sidebar-active-indicator"
-            />
+            {/* Desktop sidebar — hidden on mobile */}
+            <div className="hidden md:block">
+              <SidebarNav
+                items={tabs}
+                activeKey={activeTab}
+                onSelect={setActiveTab}
+                layoutId="account-sidebar-active-indicator"
+              />
+            </div>
+
             <div data-slot="main-content" className="flex min-h-0 min-w-0 flex-1 flex-col">
               {activeTab === "overview" && (
                 <OverviewTab onNavigate={(t) => setActiveTab(t as TabKey)} />

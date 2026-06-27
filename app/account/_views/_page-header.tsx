@@ -16,7 +16,7 @@ export function PageHeader({
   right?: React.ReactNode
 }) {
   return (
-    <div className={`${tight ? "mb-4" : "mb-6"} flex items-center justify-between`}>
+    <div className={`${tight ? "mb-4" : "mb-6"} flex flex-wrap items-center justify-between gap-2`}>
       <h1 className="text-xl font-normal tracking-tight">
         {title}
         {typeof count === "number" && (
@@ -24,10 +24,10 @@ export function PageHeader({
         )}
       </h1>
       <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">Last sync {ACCOUNT_META.lastScanAt}</span>
+        <span className="hidden text-sm text-muted-foreground sm:inline">Last sync {ACCOUNT_META.lastScanAt}</span>
         <Button variant="secondary" size="sm">
           <RefreshCw className="size-4" />
-          Sync now
+          <span className="hidden sm:inline">Sync now</span>
         </Button>
         {right}
       </div>

@@ -8,7 +8,7 @@ import {
  DropdownMenuSeparator,
  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Check, ChevronDown, Plus, Rocket, SquarePen, X } from "lucide-react"
+import { Check, ChevronDown, Menu, Plus, Rocket, SquarePen, X } from "lucide-react"
 import { MasonIcon } from "@/components/mason-logo"
 import { UserMenu } from "@/components/user-menu"
 import { useRouter } from "next/navigation"
@@ -19,12 +19,14 @@ export function SandboxNavbar({
  home,
  pendingChanges,
  onReviewChanges,
+ onMenuOpen,
 }: {
  onCancel?: () => void
  awsAccount?: string
  home?: boolean
  pendingChanges?: number
  onReviewChanges?: () => void
+ onMenuOpen?: () => void
 } = {}) {
  const router = useRouter()
 
@@ -32,6 +34,16 @@ export function SandboxNavbar({
  <header className="sticky top-0 z-30 h-12 border-b border-separator bg-background px-4">
  <div className="flex h-full items-center justify-between">
  <div className="flex items-center gap-3">
+ {onMenuOpen && (
+ <button
+ type="button"
+ onClick={onMenuOpen}
+ aria-label="Open navigation"
+ className="flex items-center rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
+ >
+ <Menu className="size-5" />
+ </button>
+ )}
  <button
  type="button"
  onClick={() => router.push("/account")}
@@ -64,7 +76,7 @@ export function SandboxNavbar({
  </>
  )}
  </div>
- <div className="flex items-center gap-3">
+ <div className="flex items-center gap-2 sm:gap-3">
  {onCancel ? (
  <Button
  variant="ghost"
@@ -76,11 +88,11 @@ export function SandboxNavbar({
  <X />
  </Button>
  ) : pendingChanges && pendingChanges > 0 && awsAccount ? (
- <div className="flex items-center gap-3">
+ <div className="flex items-center gap-2 sm:gap-3">
  <button
  type="button"
  onClick={onReviewChanges}
- className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50"
+ className="hidden items-center gap-1.5 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50 sm:inline-flex"
  >
  <SquarePen className="size-3.5" />
  <span>
@@ -89,7 +101,8 @@ export function SandboxNavbar({
  </button>
  <Button variant="default" size="sm" onClick={onReviewChanges}>
  <Rocket className="size-4" />
- Review &amp; deploy
+ <span className="hidden sm:inline">Review &amp; deploy</span>
+ <span className="sm:hidden">Deploy ({pendingChanges})</span>
  </Button>
  </div>
  ) : null}
@@ -117,7 +130,7 @@ function SplitBreadcrumb({
  variant="ghost"
  size="xs"
  onClick={onLabelClick}
- className="rounded-r-none text-sm"
+ className="max-w-[120px] truncate rounded-r-none text-sm sm:max-w-none"
  >
  {label}
  </Button>

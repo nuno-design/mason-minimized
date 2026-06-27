@@ -127,13 +127,13 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  return (
  <div className="relative flex-1 overflow-y-auto">
  <motion.div
- className="mx-auto max-w-5xl px-8 pb-12 pt-10"
+ className="mx-auto max-w-5xl px-4 pb-12 pt-10 sm:px-8"
  initial={{ opacity: 0, y: 8 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, ease: "easeOut" }}
  >
  {/* Header */}
- <div className="mb-7 flex items-start justify-between">
+ <div className="mb-7 flex flex-wrap items-start justify-between gap-3">
  <div>
  <div className="flex items-center gap-2.5">
  <h1 className="text-xl font-normal tracking-tight">{ACCOUNT_META.alias}</h1>
@@ -147,16 +147,16 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  </p>
  </div>
  <div className="flex items-center gap-3">
- <span className="text-sm text-muted-foreground">Last scan {ACCOUNT_META.lastScanAt}</span>
+ <span className="hidden text-sm text-muted-foreground sm:inline">Last scan {ACCOUNT_META.lastScanAt}</span>
  <Button variant="secondary" size="sm">
  <RefreshCw className="size-4" />
- Sync now
+ <span className="hidden sm:inline">Sync now</span>
  </Button>
  </div>
  </div>
 
  {/* Hero KPIs — 3 stats, not 6 */}
- <div className="mb-7 grid grid-cols-3 gap-3">
+ <div className="mb-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
  <StatTile
  icon={Box}
  value={MOCK_SCAN_TOTAL}

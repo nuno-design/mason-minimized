@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { cn } from "@/lib/utils"
 import { motion } from "framer-motion"
 
 export type SidebarNavItem<K extends string = string> = {
@@ -14,16 +15,18 @@ export function SidebarNav<K extends string>({
  activeKey,
  onSelect,
  layoutId = "sidebar-active-indicator",
+ className,
 }: {
  items: SidebarNavItem<K>[]
  activeKey: K
  onSelect: (key: K) => void
  layoutId?: string
+ className?: string
 }) {
  return (
  <nav
  data-slot="sidebar"
- className="flex w-52 shrink-0 flex-col gap-0.5 border-r border-separator p-3"
+ className={cn("flex w-52 shrink-0 flex-col gap-0.5 border-r border-separator p-3", className)}
  >
  {items.map((item) => {
  const isActive = activeKey === item.key

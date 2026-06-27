@@ -55,7 +55,7 @@ export function CostTab() {
  return (
  <div className="relative flex-1 overflow-y-auto">
  <motion.div
- className="mx-auto max-w-5xl px-8 pb-12 pt-10"
+ className="mx-auto max-w-5xl px-4 pb-12 pt-10 sm:px-8"
  initial={{ opacity: 0, y: 8 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, ease: "easeOut" }}
@@ -63,7 +63,7 @@ export function CostTab() {
  <PageHeader title="Cost" />
 
  {/* Hero metric tiles */}
- <div className="mb-3 grid grid-cols-4 gap-3">
+ <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
  <StatTile
  icon={CircleDollarSign}
  value={totalSpend}
@@ -148,13 +148,13 @@ export function CostTab() {
  {COST_BY_REGION.map((r) => {
  const pct = (r.spend / totalRegionSpend) * 100
  return (
- <div key={r.region} className="grid grid-cols-[1fr_2fr_auto_auto] items-center gap-4 px-2 py-3 text-sm">
+ <div key={r.region} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 px-2 py-3 text-sm sm:grid-cols-[1fr_2fr_auto_auto] sm:gap-4">
  <span className="font-mono text-xs">{r.region}</span>
- <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+ <div className="hidden h-1.5 overflow-hidden rounded-full bg-muted sm:block">
  <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
  </div>
- <span className="text-sm tabular-nums text-muted-foreground">{r.resources} resources</span>
- <span className="w-20 text-right text-sm tabular-nums">${r.spend.toLocaleString()}</span>
+ <span className="text-sm tabular-nums text-muted-foreground">{r.resources} res.</span>
+ <span className="text-right text-sm tabular-nums">${r.spend.toLocaleString()}</span>
  </div>
  )
  })}
@@ -163,7 +163,7 @@ export function CostTab() {
  </div>
 
  {/* Reclaimable from orphans */}
- <div className="mt-3 grid grid-cols-2 gap-3">
+ <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
  <Card
  title="Reclaimable from orphans"
  subtitle={`$${orphanCost.toLocaleString()}/mo`}

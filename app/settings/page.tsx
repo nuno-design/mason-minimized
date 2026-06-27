@@ -1,11 +1,18 @@
 "use client"
 
 import { MobileGate } from "@/components/mobile-gate"
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet"
+import { Button } from "@/components/ui/button"
 import { motion } from "framer-motion"
 import {
   ArrowLeft,
   Bell,
   Cloud,
+  Menu,
   Palette,
   Plug,
   User,
@@ -54,6 +61,60 @@ function isTabKey(value: string | null): value is TabKey {
 
 const FALLBACK_RETURN = "/account"
 
+function SettingsNav({
+  activeTab,
+  onSelect,
+  onBack,
+}: {
+  activeTab: TabKey
+  onSelect: (key: TabKey) => void
+  onBack: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        onClick={onBack}
+        className="flex items-center gap-1.5 rounded-md p-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" />
+        Back to app
+      </button>
+      <div className="-mx-2 mt-1 h-px bg-border" />
+      <nav className="mt-3 flex flex-col gap-0.5">
+        {tabs.map((item) => {
+          const isActive = activeTab === item.key
+          const Icon = item.icon
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => onSelect(item.key)}
+              className={`relative flex items-center gap-2 rounded-md p-1 text-sm transition-colors ${
+                isActive
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="settings-sidebar-active-indicator"
+                  className="absolute -left-0.5 top-1/2 h-4 w-px -translate-y-1/2 rounded-full bg-primary"
+                  transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                />
+              )}
+              <span className="relative flex items-center gap-2">
+                <Icon className="size-4" />
+                {item.label}
+              </span>
+            </button>
+          )
+        })}
+      </nav>
+    </div>
+  )
+}
+
 function SettingsContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -62,6 +123,7 @@ function SettingsContent() {
     isTabKey(initial) ? initial : "profile",
   )
   const [returnPath, setReturnPath] = useState<string>(FALLBACK_RETURN)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEffect(() => {
     try {
@@ -81,6 +143,7 @@ function SettingsContent() {
 
   const handleSelect = (key: TabKey) => {
     setActiveTab(key)
+    setSidebarOpen(false)
     const params = new URLSearchParams(searchParams.toString())
     if (key === "profile") {
       params.delete("tab")
@@ -98,6 +161,31 @@ function SettingsContent() {
   return (
     <MobileGate>
       <main className="flex h-svh overflow-hidden">
+        {/* Mobile header */}
+        <div className="fixed inset-x-0 top-0 z-30 flex h-12 items-center gap-3 border-b border-separator bg-background px-4 md:hidden">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open navigation"
+            className="flex items-center rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Menu className="size-5" />
+          </button>
+          <span className="text-sm capitalize">{activeTab}</span>
+        </div>
+
+        {/* Mobile sidebar drawer */}
+        <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+          <SheetContent side="left" className="w-64 p-4">
+            <SheetTitle className="sr-only">Settings navigation</SheetTitle>
+            <SettingsNav
+              activeTab={activeTab}
+              onSelect={handleSelect}
+              onBack={handleBack}
+            />
+          </SheetContent>
+        </Sheet>
+
         <motion.div
           data-slot="settings-shell"
           className="flex flex-1"
@@ -105,50 +193,18 @@ function SettingsContent() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
-          <aside className="flex w-56 shrink-0 flex-col gap-1 border-r border-separator p-2">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="flex items-center gap-1.5 rounded-md p-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <ArrowLeft className="size-4" />
-              Back to app
-            </button>
-            <div className="-mx-2 mt-1 h-px bg-border" />
-            <nav className="mt-3 flex flex-col gap-0.5">
-              {tabs.map((item) => {
-                const isActive = activeTab === item.key
-                const Icon = item.icon
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => handleSelect(item.key)}
-                    className={`relative flex items-center gap-2 rounded-md p-1 text-sm transition-colors ${
-                      isActive
-                        ? "text-primary"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.div
-                        layoutId="settings-sidebar-active-indicator"
-                        className="absolute -left-0.5 top-1/2 h-4 w-px -translate-y-1/2 rounded-full bg-primary"
-                        transition={{ type: "spring", stiffness: 500, damping: 35 }}
-                      />
-                    )}
-                    <span className="relative flex items-center gap-2">
-                      <Icon className="size-4" />
-                      {item.label}
-                    </span>
-                  </button>
-                )
-              })}
-            </nav>
+          {/* Desktop sidebar */}
+          <aside className="hidden w-56 shrink-0 flex-col gap-1 border-r border-separator p-2 md:flex">
+            <SettingsNav
+              activeTab={activeTab}
+              onSelect={handleSelect}
+              onBack={handleBack}
+            />
           </aside>
+
           <div
             data-slot="settings-main"
-            className="flex min-h-0 min-w-0 flex-1 flex-col"
+            className="flex min-h-0 min-w-0 flex-1 flex-col pt-12 md:pt-0"
           >
             {activeTab === "profile" && <ProfileTab />}
             {activeTab === "notifications" && <NotificationsTab />}
