@@ -91,6 +91,7 @@ import {
  Zap,
 } from "lucide-react"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
  Activity,
@@ -763,7 +764,10 @@ export function ResourcesTab({
  }
  }
 
- const [isInspectorOpen, setIsInspectorOpen] = useState(true)
+ const isMobile = useIsMobile()
+ const hasAppliedMobileDefaults = useRef(false)
+
+ const [isInspectorOpen, setIsInspectorOpen] = useState(false)
  const [inspectorWidth, setInspectorWidth] = useState(456)
  const [isResizingInspector, setIsResizingInspector] = useState(false)
  const [costRailWidth, setCostRailWidth] = useState(384)
@@ -782,6 +786,15 @@ export function ResourcesTab({
  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
  const canvasContainerRef = useRef<HTMLDivElement>(null)
  const hasCenteredRef = useRef(false)
+
+ // On mobile: default to list view and keep inspector closed until tapped
+ useEffect(() => {
+ if (isMobile && !hasAppliedMobileDefaults.current) {
+ setViewMode("list")
+ setIsInspectorOpen(false)
+ hasAppliedMobileDefaults.current = true
+ }
+ }, [isMobile])
  const [animationKey, setAnimationKey] = useState(0)
 
  // Undo/redo history
@@ -1803,7 +1816,8 @@ export function ResourcesTab({
  </div>
 
  </div>
- {/* Inspector — shared across both views */}
+ {/* Inspector — desktop: sliding aside panel */}
+ {!isMobile && (
  <AnimatePresence>
  {isInspectorOpen && (
  <motion.aside
@@ -1997,6 +2011,174 @@ export function ResourcesTab({
  </motion.aside>
  )}
  </AnimatePresence>
+ )}
+
+ {/* Inspector — mobile: bottom Sheet */}
+ {isMobile && (
+ <Sheet
+ open={!!selectedResourceId}
+ onOpenChange={(open) => {
+ if (!open) {
+ setSelectedResourceId(null)
+ setInspectorMode("detail")
+ setIsInspectorOpen(false)
+ }
+ }}
+ >
+ <SheetContent side="bottom" className="flex h-[85vh] flex-col overflow-hidden p-0">
+ <SheetTitle className="sr-only">
+ {selectedResource?.name ?? "Resource inspector"}
+ </SheetTitle>
+ {selectedResource && (
+ <div className="flex min-h-0 flex-1 flex-col text-sm">
+ {(() => {
+ const cfg = getResourceTypeConfig(selectedResource.type)
+ const showConfigTabs = inspectorMode === "config" && cfg.tabs.length > 1
+ return (
+ <div className={cn("shrink-0", !showConfigTabs && "border-b border-separator")}>
+ <div className={cn("flex items-center justify-between px-4 pt-3", showConfigTabs ? "pb-2" : "pb-3")}>
+ {inspectorMode === "detail" ? (
+ <div className="flex min-w-0 flex-1 items-center gap-2">
+ {(() => {
+ const Icon = iconMap[selectedResource.icon] ?? Database
+ return <Icon className="size-4 shrink-0 text-foreground" />
+ })()}
+ <h2 className="truncate text-md">{selectedResource.name}</h2>
+ {stagedChanges[selectedResource.id] && (
+ <Badge variant="outline" className="text-muted-foreground">
+ <SquarePen />
+ Modified
+ </Badge>
+ )}
+ </div>
+ ) : (
+ <div className="flex min-w-0 flex-1 items-center gap-2.5">
+ <Button
+ variant="ghost"
+ size="icon-sm"
+ onClick={() => setInspectorMode("detail")}
+ aria-label="Back to overview"
+ className="-ml-1 shrink-0 text-muted-foreground"
+ >
+ <ArrowLeft className="size-4" />
+ </Button>
+ <div className="flex min-w-0 flex-col">
+ <div className="flex min-h-6 items-center gap-2">
+ <h2 className="truncate text-md leading-6">Config</h2>
+ {stagedChanges[selectedResource.id] && (
+ <Badge variant="outline" className="text-muted-foreground">
+ <SquarePen />
+ Modified
+ </Badge>
+ )}
+ </div>
+ <span className="truncate text-xs text-muted-foreground">{selectedResource.name}</span>
+ </div>
+ </div>
+ )}
+ <div className="ml-2 flex shrink-0 items-center gap-1">
+ {inspectorMode === "detail" && (
+ <Button
+ variant="secondary"
+ size="sm"
+ onClick={() => setInspectorMode("config")}
+ >
+ <Settings className="size-3.5" />
+ Config
+ </Button>
+ )}
+ <Button
+ variant="ghost"
+ size="icon-sm"
+ onClick={() => { setSelectedResourceId(null); setInspectorMode("detail") }}
+ aria-label="Close panel"
+ className="text-muted-foreground"
+ >
+ <X className="size-4" />
+ </Button>
+ </div>
+ </div>
+ {showConfigTabs && (
+ <div data-config-tab-strip className="overflow-x-auto px-4">
+ <InlineTabs
+ layoutId="resource-config-tab-indicator-mobile"
+ value={activeConfigTab}
+ onValueChange={setActiveConfigTab}
+ items={cfg.tabs.map((tab) => ({ value: tab.label, label: tab.label }))}
+ />
+ </div>
+ )}
+ </div>
+ )
+ })()}
+ {inspectorMode === "detail" ? (
+ <div ref={detailScrollRef} className="flex-1 overflow-y-auto">
+ <div className="divide-y divide-separator">
+ {detailSections.map((section) => (
+ <section
+ key={section.key}
+ ref={(el) => { sectionRefs.current[section.key] = el }}
+ className="p-4"
+ >
+ <h3 className="mb-3 text-[11px] uppercase tracking-wider text-muted-foreground">
+ {section.label}
+ </h3>
+ {section.key === "metrics" ? (
+ (() => {
+ const allMetrics = getResourceMetrics(app)
+ const charts = allMetrics[selectedResource.id]
+ if (!charts || charts.length === 0) {
+ return (
+ <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
+ This resource type doesn&apos;t expose monitoring data.
+ </p>
+ )
+ }
+ return (
+ <div className="flex flex-col gap-2.5">
+ {charts.map((m, i) => (
+ <MetricChart
+ key={m.label}
+ metric={m}
+ index={i}
+ seedKey={selectedResource.id}
+ />
+ ))}
+ </div>
+ )
+ })()
+ ) : (
+ <InspectorTable
+ rows={getInspectorRows(
+ selectedResource,
+ section.key,
+ appId,
+ inboundDependencies,
+ outboundDependencies,
+ app.source === "davi",
+ )}
+ />
+ )}
+ </section>
+ ))}
+ </div>
+ </div>
+ ) : (
+ <div className="flex-1 overflow-y-auto p-4">
+ <ConfigPanel
+ resource={selectedResource}
+ staged={stagedChanges[selectedResource.id] ?? {}}
+ stagedAt={stagedAt[selectedResource.id] ?? {}}
+ onStageChange={(field, value) => stageFieldChange(selectedResource.id, field, value)}
+ activeConfigTab={activeConfigTab}
+ />
+ </div>
+ )}
+ </div>
+ )}
+ </SheetContent>
+ </Sheet>
+ )}
  </div>
 
  <Sheet
