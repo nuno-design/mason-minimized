@@ -753,6 +753,7 @@ export function ResourcesTab({
  const [activeConfigTab, setActiveConfigTab] = useState<string>("")
  const [breakdownOpen, setBreakdownOpen] = useState(false)
  const detailScrollRef = useRef<HTMLDivElement | null>(null)
+ const mobileDetailScrollRef = useRef<HTMLDivElement | null>(null)
  const sectionRefs = useRef<Record<string, HTMLElement | null>>({})
 
  function scrollToSection(key: Exclude<InspectorTabKey, "config">) {
@@ -795,6 +796,13 @@ export function ResourcesTab({
  hasAppliedMobileDefaults.current = true
  }
  }, [isMobile])
+
+ // Reset mobile sheet scroll position to top when resource changes
+ useEffect(() => {
+ if (isMobile && mobileDetailScrollRef.current) {
+ mobileDetailScrollRef.current.scrollTop = 0
+ }
+ }, [selectedResourceId, isMobile])
  const [animationKey, setAnimationKey] = useState(0)
 
  // Undo/redo history
@@ -2025,17 +2033,17 @@ export function ResourcesTab({
  }
  }}
  >
- <SheetContent side="bottom" className="flex h-[85vh] flex-col overflow-hidden p-0">
+ <SheetContent side="bottom" className="!h-[85svh] p-0" showCloseButton={false}>
  <SheetTitle className="sr-only">
  {selectedResource?.name ?? "Resource inspector"}
  </SheetTitle>
  {selectedResource && (
- <div className="flex min-h-0 flex-1 flex-col text-sm">
+ <div className="flex h-full flex-col overflow-hidden text-sm">
  {(() => {
  const cfg = getResourceTypeConfig(selectedResource.type)
  const showConfigTabs = inspectorMode === "config" && cfg.tabs.length > 1
  return (
- <div className={cn("shrink-0", !showConfigTabs && "border-b border-separator")}>
+ <div className={cn("sticky top-0 z-10 shrink-0 bg-popover", !showConfigTabs && "border-b border-separator")}>
  <div className={cn("flex items-center justify-between px-4 pt-3", showConfigTabs ? "pb-2" : "pb-3")}>
  {inspectorMode === "detail" ? (
  <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -2112,12 +2120,11 @@ export function ResourcesTab({
  )
  })()}
  {inspectorMode === "detail" ? (
- <div ref={detailScrollRef} className="flex-1 overflow-y-auto">
+ <div ref={mobileDetailScrollRef} className="flex-1 overflow-y-auto">
  <div className="divide-y divide-separator">
  {detailSections.map((section) => (
  <section
  key={section.key}
- ref={(el) => { sectionRefs.current[section.key] = el }}
  className="p-4"
  >
  <h3 className="mb-3 text-[11px] uppercase tracking-wider text-muted-foreground">
