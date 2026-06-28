@@ -236,6 +236,8 @@ export function InfraCanvas({
   const didPan = useRef(false)
   const mouseDownPos = useRef({ x: 0, y: 0 })
   const panStart = useRef({ x: 0, y: 0 })
+  const touchPanStart = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
+  const pinchStart = useRef<{ dist: number; zoom: number; midX: number; midY: number; panX: number; panY: number } | null>(null)
   const positionsRef = useRef(positions)
   positionsRef.current = positions
   const panRef = useRef(pan)
@@ -343,16 +345,82 @@ export function InfraCanvas({
     el.addEventListener("mousedown", onDownCapture, true)
     el.addEventListener("mouseup", onUpCapture, true)
 
-    // Prevent browser back/forward swipe gestures
+    // Touch pan and pinch-to-zoom
+    function getTouchDist(touches: TouchList) {
+      const dx = touches[0].clientX - touches[1].clientX
+      const dy = touches[0].clientY - touches[1].clientY
+      return Math.sqrt(dx * dx + dy * dy)
+    }
+
+    function handleTouchStart(e: TouchEvent) {
+      if (e.touches.length === 1) {
+        const t = e.touches[0]
+        touchPanStart.current = { x: t.clientX, y: t.clientY, panX: panRef.current.x, panY: panRef.current.y }
+        pinchStart.current = null
+        didPan.current = false
+      } else if (e.touches.length === 2) {
+        const dist = getTouchDist(e.touches)
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2
+        pinchStart.current = { dist, zoom: zoomRef.current, midX, midY, panX: panRef.current.x, panY: panRef.current.y }
+        touchPanStart.current = null
+      }
+    }
+
+    function handleTouchMove(e: TouchEvent) {
+      e.preventDefault()
+      if (e.touches.length === 1 && touchPanStart.current) {
+        const t = e.touches[0]
+        const dx = t.clientX - touchPanStart.current.x
+        const dy = t.clientY - touchPanStart.current.y
+        if (dx * dx + dy * dy > 9) didPan.current = true
+        onPanChange({ x: touchPanStart.current.panX + dx, y: touchPanStart.current.panY + dy })
+      } else if (e.touches.length === 2 && pinchStart.current) {
+        const dist = getTouchDist(e.touches)
+        const nextZoom = clampZoom(pinchStart.current.zoom * (dist / pinchStart.current.dist))
+        const actualScale = nextZoom / pinchStart.current.zoom
+        const rect = el!.getBoundingClientRect()
+        const curMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2
+        const curMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2
+        const originX = pinchStart.current.midX - rect.left
+        const originY = pinchStart.current.midY - rect.top
+        const panOffX = (curMidX - pinchStart.current.midX)
+        const panOffY = (curMidY - pinchStart.current.midY)
+        onPanChange({
+          x: (originX - actualScale * (originX - pinchStart.current.panX)) + panOffX,
+          y: (originY - actualScale * (originY - pinchStart.current.panY)) + panOffY,
+        })
+        onZoomChange(nextZoom)
+      }
+    }
+
+    function handleTouchEnd(e: TouchEvent) {
+      if (e.touches.length === 0) {
+        if (!didPan.current && touchPanStart.current) {
+          onDeselectResource?.()
+        }
+        touchPanStart.current = null
+        pinchStart.current = null
+        didPan.current = false
+      } else if (e.touches.length === 1) {
+        // Lifted one finger from pinch — restart single-finger pan
+        pinchStart.current = null
+        const t = e.touches[0]
+        touchPanStart.current = { x: t.clientX, y: t.clientY, panX: panRef.current.x, panY: panRef.current.y }
+      }
+    }
+
+    // Prevent browser back/forward swipe and native pinch-zoom gestures
     function preventGesture(e: Event) { e.preventDefault() }
-    function preventTouchMove(e: TouchEvent) { if (e.touches.length <= 2) e.preventDefault() }
 
     el.addEventListener("wheel", handleWheel, { passive: false })
     el.addEventListener("mousedown", handleMouseDown)
+    el.addEventListener("touchstart", handleTouchStart, { passive: true })
+    el.addEventListener("touchmove", handleTouchMove, { passive: false })
+    el.addEventListener("touchend", handleTouchEnd, { passive: true })
     el.addEventListener("gesturestart", preventGesture)
     el.addEventListener("gesturechange", preventGesture)
     el.addEventListener("gestureend", preventGesture)
-    el.addEventListener("touchmove", preventTouchMove, { passive: false })
     window.addEventListener("mousemove", handleMouseMove)
     window.addEventListener("mouseup", handleMouseUp)
 
@@ -364,17 +432,19 @@ export function InfraCanvas({
     return () => {
       el.removeEventListener("wheel", handleWheel)
       el.removeEventListener("mousedown", handleMouseDown)
+      el.removeEventListener("touchstart", handleTouchStart)
+      el.removeEventListener("touchmove", handleTouchMove)
+      el.removeEventListener("touchend", handleTouchEnd)
       el.removeEventListener("gesturestart", preventGesture)
       el.removeEventListener("gesturechange", preventGesture)
       el.removeEventListener("gestureend", preventGesture)
-      el.removeEventListener("touchmove", preventTouchMove)
       el.removeEventListener("mousedown", onDownCapture, true)
       el.removeEventListener("mouseup", onUpCapture, true)
       window.removeEventListener("mousemove", handleMouseMove)
       window.removeEventListener("mouseup", handleMouseUp)
       html.style.overscrollBehaviorX = prevOverscroll
     }
-  }, [onPanChange, onZoomChange])
+  }, [onPanChange, onZoomChange, onDeselectResource])
 
   // Build resource lookup for label generation
   const resourceMap = useMemo(() => {
