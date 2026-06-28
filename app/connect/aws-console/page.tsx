@@ -48,28 +48,28 @@ export default function AwsConsolePage() {
  <span className="tracking-tight text-[15px]">
  <span className="text-[#FF9900]">aws</span>
  </span>
- <nav className="flex items-center gap-4 text-xs">
+ <nav className="hidden sm:flex items-center gap-4 text-xs">
  <span className="opacity-90">Services</span>
- <div className="flex h-6 w-72 items-center gap-2 rounded-sm bg-white px-2 text-[#545b64]">
+ <div className="flex h-6 w-48 lg:w-72 items-center gap-2 rounded-sm bg-white px-2 text-[#545b64]">
  <Search className="size-3.5" />
  <span className="text-xs">Search</span>
  </div>
  </nav>
  </div>
- <div className="flex items-center gap-4 text-xs">
+ <div className="flex items-center gap-2 sm:gap-4 text-xs">
  <Bell className="size-3.5 opacity-80" />
- <HelpCircle className="size-3.5 opacity-80" />
- <Settings className="size-3.5 opacity-80" />
- <span className="opacity-90">N. Virginia</span>
+ <HelpCircle className="size-3.5 opacity-80 hidden sm:block" />
+ <Settings className="size-3.5 opacity-80 hidden sm:block" />
+ <span className="hidden sm:inline opacity-90">N. Virginia</span>
  <div className="flex items-center gap-1 opacity-90">
- <span>mason-customer</span>
+ <span className="hidden sm:inline">mason-customer</span>
  <ChevronDown className="size-3" />
  </div>
  </div>
  </header>
 
  {/* Service strip */}
- <div className="sticky top-10 z-20 flex h-9 items-center gap-4 border-b border-[#d5dbdb] bg-white px-4 text-xs text-[#545b64]">
+ <div className="sticky top-10 z-20 flex h-9 items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-[#d5dbdb] bg-white px-4 text-xs text-[#545b64] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
  <span className="text-[#16191f]">IAM</span>
  <span>Identity providers</span>
  <span>Roles</span>
@@ -78,7 +78,7 @@ export default function AwsConsolePage() {
  </div>
 
  {/* Breadcrumb */}
- <div className="flex h-9 items-center gap-1.5 px-6 text-xs text-[#545b64]">
+ <div className="flex h-9 items-center gap-1.5 overflow-x-auto whitespace-nowrap px-4 sm:px-6 text-xs text-[#545b64] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
  <span>IAM</span>
  <span>›</span>
  <span>Roles</span>
@@ -88,7 +88,7 @@ export default function AwsConsolePage() {
  <span className="text-[#16191f]">Review permissions</span>
  </div>
 
- <div className="flex-1 px-6 pb-24">
+ <div className="flex-1 px-4 sm:px-6 pb-32">
  <motion.div
  initial={{ opacity: 0, y: 8 }}
  animate={{ opacity: 1, y: 0 }}
@@ -97,7 +97,7 @@ export default function AwsConsolePage() {
  >
  {/* Page heading */}
  <div className="mb-4 flex items-center gap-3">
- <h1 className="text-[22px] text-[#16191f]">
+ <h1 className="text-[18px] sm:text-[22px] text-[#16191f]">
  Allow Mason to access your AWS account
  </h1>
  </div>
@@ -138,15 +138,15 @@ export default function AwsConsolePage() {
  </div>
  <span className="text-xs text-[#0073bb]">Filter policies</span>
  </div>
- <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 border-b border-[#eaeded] bg-[#fafafa] px-4 py-2 text-[11px] uppercase tracking-wide text-[#545b64]">
+ <div className="grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto] items-center gap-x-4 border-b border-[#eaeded] bg-[#fafafa] px-4 py-2 text-[11px] uppercase tracking-wide text-[#545b64]">
  <span>Attach</span>
  <span>Policy name</span>
- <span>Type</span>
+ <span className="hidden sm:block">Type</span>
  </div>
  {POLICIES.map((p, i) => (
  <div
  key={p.name}
- className={`grid grid-cols-[auto_1fr_auto] items-center gap-x-4 px-4 py-3 ${
+ className={`grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto] items-center gap-x-4 px-4 py-3 ${
  i !== POLICIES.length - 1 ? "border-b border-[#eaeded]" : ""
  }`}
  >
@@ -159,7 +159,7 @@ export default function AwsConsolePage() {
  {p.description}
  </div>
  </div>
- <span className="rounded-sm border border-[#d5dbdb] bg-white px-2 py-0.5 text-[11px] text-[#545b64]">
+ <span className="hidden sm:block rounded-sm border border-[#d5dbdb] bg-white px-2 py-0.5 text-[11px] text-[#545b64]">
  AWS managed
  </span>
  </div>
@@ -170,7 +170,7 @@ export default function AwsConsolePage() {
  </div>
 
  {/* Action bar — fixed full-width footer */}
- <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-end gap-2 border-t border-[#d5dbdb] bg-white px-6 py-3 shadow-[0_-1px_0_rgba(0,0,0,0.04)]">
+ <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-end gap-2 border-t border-[#d5dbdb] bg-white px-4 sm:px-6 py-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-1px_0_rgba(0,0,0,0.04)]">
  <Button
  variant="secondary"
  size="sm"
